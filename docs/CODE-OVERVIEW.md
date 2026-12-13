@@ -13,12 +13,13 @@
 - `lists[key]`: one per item (`itemID:itemLevel:itemSuffix`): `itemID`, `itemName`, `isCommodity`, `scannedAt`,
   `realm`, `source` (`page` or `deep`), `complete`, `unknownRows`, and `rows` (`seller`, `quantity`, `unitPrice` in copper,
   `timeLeft` text, `auctionID`, `shared`).
+  A row carried over from an earlier list of the item, for a seller no longer listed, has `gone` and `goneAt`.
 - `order`: list keys, newest first, at most 30.
 - `contacted["seller|itemID"]`: when the mail went out.
 - `outreach[]`: offers sent, oldest first: `seller`, `itemID`, `itemName`, `offer`, `listed`, `quantity`,
   `subject`, `sentAt`, `lastSeenAt`, `lastTimeLeft`, and when known `goneAt`, `replyAt`/`replySubject`,
   `codAt`/`codAmount`, `whisperAt`/`whisperText`.
-- `priceMode` (`percent` / `fixed`), `percentOff`, `fixedPrice` (copper per unit), `template`, `subject`,
+- `priceMode` (`percent` / `fixed`), `percentOff`, `fixedPrice` (copper per unit), `template`, `goneTemplate`, `subject`,
   `skipContacted`.
 
 ## Main flows
@@ -27,5 +28,8 @@
    for them every 0.25 s tick while the gate is open, then `Finish` saves the list.
 2. `MAIL_SHOW` opens the panel when there is a list. **Mail** -> `CC.ComposeMail` switches to the Send Mail tab and
    fills the three boxes. A hook on `SendMail` notes the recipient; `MAIL_SEND_SUCCESS` records the offer (`CC.RecordSent`).
-3. Every saved list is checked against the offers of its item: a seller seen gets `lastSeenAt`; one missing from a
+3. `SaveList` first carries over the old list's sellers missing from the new one (`CarryOver`): marked `gone` when
+   the new list is complete, as they were otherwise. `CC.Sellers` lists gone sellers last; `BuildMail` uses
+   `goneTemplate` for them.
+4. Every saved list is checked against the offers of its item: a seller seen gets `lastSeenAt`; one missing from a
    complete list (every page, every row named) gets `goneAt`. The inbox and whispers fill in answers.

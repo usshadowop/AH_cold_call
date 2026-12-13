@@ -1,8 +1,25 @@
 # Changelog
 
-## 0.2.0
+## 0.3.0
 
 Build: newest on main (https://github.com/usshadowop/AH_cold_call/archive/refs/heads/main.zip)
+
+Sellers whose listings fall off stay on the list.
+
+- A new Cold call list of an item keeps every seller from the earlier list who is no longer listed, marked
+  **gone** (grey name, "gone" in the Left column, listed after the others). You can still mail them.
+- They get their own message, set in the new **Gone** box under the first one (now labelled **Listed**):
+  "Hi, if you don't want to re-list your {item}, I'd be up for buying it from you COD for {price}." The price is
+  worked from their old listing.
+- A seller who lists again is back to normal.
+- Only a list that got every page and every seller name marks anyone gone; otherwise the earlier sellers are kept
+  as they were.
+- Chat says how many earlier sellers are no longer listed after each scan.
+- Saved settings: one new setting (`goneTemplate`). Lists made before keep working.
+
+## 0.2.0
+
+Build: https://github.com/usshadowop/AH_cold_call/archive/7632ad2.zip
 
 Keeps track of every offer you send.
 

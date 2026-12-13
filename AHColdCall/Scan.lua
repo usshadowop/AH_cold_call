@@ -148,18 +148,25 @@ local function Finish()
 	if s.ticker then s.ticker:Cancel() end
 	local list = ReadRows(s)
 	list.complete = s.full or nil
+	local nRows = #list.rows
+	local nSellers = #CC.Sellers(list)
 	CC.SaveList(list)
 	CC.lastList = list
-	local sellers = CC.Sellers(list)
-	local msg = string.format("%s: %d listing%s from %d seller%s saved.", list.itemName, #list.rows,
-		#list.rows == 1 and "" or "s", #sellers, #sellers == 1 and "" or "s")
+	local nGone = 0
+	for _, e in ipairs(CC.Sellers(list)) do if e.gone then nGone = nGone + 1 end end
+	local msg = string.format("%s: %d listing%s from %d seller%s saved.", list.itemName, nRows,
+		nRows == 1 and "" or "s", nSellers, nSellers == 1 and "" or "s")
+	if nGone > 0 then
+		msg = msg .. string.format(" %d seller%s from earlier scans no longer listed (kept, marked gone).", nGone,
+			nGone == 1 and "" or "s")
+	end
 	if list.unknownRows > 0 then
 		msg = msg .. string.format(" %d listing%s came without a seller name.", list.unknownRows,
 			list.unknownRows == 1 and "" or "s")
 	end
 	if not s.full then msg = msg .. " (Not every page arrived.)" end
 	CC.Print(msg .. " Open a mailbox to send offers.")
-	if #sellers == 0 and list.unknownRows > 0 then
+	if nSellers == 0 and list.unknownRows > 0 then
 		CC.Print("The server gave no seller names on this page. Try /coldcall deep (a whole-house scan).")
 	end
 	if CC.UpdateScanButtons then CC.UpdateScanButtons() end
@@ -307,11 +314,11 @@ local function DeepRead()
 			runner:SetScript("OnUpdate", nil)
 			deep = nil
 			list.complete = true
+			local nRows, nSellers = #list.rows, #CC.Sellers(list)
 			CC.SaveList(list)
 			CC.lastList = list
-			local sellers = CC.Sellers(list)
 			CC.Print(string.format("deep scan of %d auctions: %s has %d listing%s from %d seller%s.", total,
-				list.itemName, #list.rows, #list.rows == 1 and "" or "s", #sellers, #sellers == 1 and "" or "s"))
+				list.itemName, nRows, nRows == 1 and "" or "s", nSellers, nSellers == 1 and "" or "s"))
 		end
 	end)
 end

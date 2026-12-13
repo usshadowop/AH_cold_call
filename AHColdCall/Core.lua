@@ -10,6 +10,7 @@ CC.MAX_LISTS = 30
 
 CC.DEFAULT_TEMPLATE = "Hi, if your {item} doesn't sell on the AH I'd be up for buying it from you COD for {price}."
 CC.DEFAULT_SUBJECT = "Your {item} on the AH"
+CC.DEFAULT_GONE_TEMPLATE = "Hi, if you don't want to re-list your {item}, I'd be up for buying it from you COD for {price}."
 
 local DEFAULTS = {
 	lists = {},            -- [listKey] = list (see Scan.lua for its fields)
@@ -20,6 +21,7 @@ local DEFAULTS = {
 	percentOff = 15,
 	fixedPrice = 0,        -- copper per unit
 	template = CC.DEFAULT_TEMPLATE,
+	goneTemplate = CC.DEFAULT_GONE_TEMPLATE, -- for sellers whose listing has fallen off
 	subject = CC.DEFAULT_SUBJECT,
 	skipContacted = false, -- hide sellers already mailed about this item
 }
@@ -92,8 +94,35 @@ function CC.ListKey(itemKey)
 	return string.format("%d:%d:%d", itemKey.itemID or 0, itemKey.itemLevel or 0, itemKey.itemSuffix or 0)
 end
 
+local function ShortName(name) return name and (name:match("^[^-]+") or name):lower() or "" end
+
+-- A new list of an item keeps the sellers of the old one whose listings have fallen off, marked gone, so they can
+-- still get an offer. Only a complete list (every page, every row named) can say a seller is gone; an incomplete
+-- one carries the old rows over as they were.
+local function CarryOver(old, list)
+	if not old or old == list then return end
+	local present = {}
+	for _, row in ipairs(list.rows) do
+		if row.seller then present[ShortName(row.seller)] = true end
+	end
+	local certain = list.complete and (list.unknownRows or 0) == 0
+	for _, row in ipairs(old.rows or {}) do
+		if row.seller and not present[ShortName(row.seller)] then
+			local kept = {}
+			for k, v in pairs(row) do kept[k] = v end
+			if certain or row.gone then
+				kept.gone = true
+				kept.goneAt = row.goneAt or list.scannedAt
+			end
+			list.rows[#list.rows + 1] = kept
+		end
+	end
+end
+CC.CarryOver = CarryOver
+
 function CC.SaveList(list)
 	local key = list.key
+	CarryOver(db.lists[key], list)
 	db.lists[key] = list
 	for i = #db.order, 1, -1 do
 		if db.order[i] == key then table.remove(db.order, i) end
@@ -128,10 +157,12 @@ function CC.Sellers(list)
 		if row.seller then
 			local e = bySeller[row.seller]
 			if not e then
-				e = { seller = row.seller, quantity = 0, listings = 0, shared = false }
+				e = { seller = row.seller, quantity = 0, listings = 0, shared = false, gone = true }
 				bySeller[row.seller] = e
 				out[#out + 1] = e
 			end
+			if not row.gone then e.gone = false end
+			if row.goneAt and (not e.goneAt or row.goneAt > e.goneAt) then e.goneAt = row.goneAt end
 			e.listings = e.listings + 1
 			e.quantity = e.quantity + (row.quantity or 0)
 			if row.shared then e.shared = true end
@@ -141,7 +172,11 @@ function CC.Sellers(list)
 			end
 		end
 	end
+	for _, e in ipairs(out) do
+		if not e.gone then e.goneAt = nil end
+	end
 	table.sort(out, function(a, b)
+		if a.gone ~= b.gone then return not a.gone end -- still listed first
 		if (a.unitPrice or 0) ~= (b.unitPrice or 0) then return (a.unitPrice or 0) < (b.unitPrice or 0) end
 		return a.seller < b.seller
 	end)
@@ -171,7 +206,11 @@ function CC.BuildMail(list, entry)
 		listed = CC.MoneyText(entry.unitPrice),
 	}
 	local subject = Fill(db.subject ~= "" and db.subject or CC.DEFAULT_SUBJECT, fields)
-	local body = Fill(db.template ~= "" and db.template or CC.DEFAULT_TEMPLATE, fields)
+	local template = db.template ~= "" and db.template or CC.DEFAULT_TEMPLATE
+	if entry.gone then
+		template = (db.goneTemplate and db.goneTemplate ~= "") and db.goneTemplate or CC.DEFAULT_GONE_TEMPLATE
+	end
+	local body = Fill(template, fields)
 	return subject:sub(1, 64), body, offer
 end
 

@@ -106,3 +106,58 @@ panel.rows[1].button:Click()
 eq(#db.outreach, 2, "X removes the line")
 panel.sentButton:Click()
 W.closeMailbox()
+
+-- Sellers whose listings fell off stay in the list, marked gone, with their own message.
+local list = db.lists["100:0:0"]
+local gone
+for _, e in ipairs(CC.Sellers(list)) do if e.seller == "Grumbo" then gone = e end end
+check(gone ~= nil, "Grumbo kept in the list after falling off")
+eq(gone and gone.gone, true, "Grumbo marked gone")
+eq(CC.Sellers(list)[#CC.Sellers(list)].seller, "Grumbo", "gone sellers listed last")
+local _, body = CC.BuildMail(list, gone)
+check(body:find("^Hi, if you don't want to re%-list your Blueprint: Spinning Wheel") ~= nil, "gone message: " .. body)
+local live = CC.Sellers(list)[1]
+local _, body2 = CC.BuildMail(list, live)
+check(body2:find("doesn't sell on the AH") ~= nil, "listed sellers keep the first message")
+W.ah.given = {}
+W.openItemPage(100, false)
+W.findButton(AuctionHouseFrame.ItemBuyFrame, "Cold call list"):Click()   -- puts this list on top; Grumbo still gone
+list = db.lists["100:0:0"]
+for _, e in ipairs(CC.Sellers(list)) do if e.seller == "Grumbo" then gone = e end end
+eq(gone.gone, true, "still gone after another scan without him")
+W.openMailbox()
+local panel2 = AHColdCallPanel
+local grow
+for _, r in ipairs(panel2.rows) do local e = rawget(r, "entry"); if e and e.seller == "Grumbo" then grow = r end end
+check(grow ~= nil, "gone seller shown on the panel")
+eq(grow.fields[5]:GetText(), "|cffffaa33gone|r", "Left column says gone")
+eq(grow.button.enabled, true, "gone seller can still be mailed")
+grow.button:Click()
+check(SendMailBodyEditBox:GetText():find("re%-list") ~= nil, "the filled-in mail uses the gone message")
+check(panel2.status:GetText():find("1 no longer listed") ~= nil, "status counts gone: " .. panel2.status:GetText())
+W.closeMailbox()
+
+-- Back on the AH: listed again -> no longer gone
+table.insert(W.ah.items[100].rows, { auctionID = 99, owners = { "Grumbo" }, quantity = 1, buyoutAmount = 230000, timeLeft = 3 })
+W.ah.given = {}
+W.openItemPage(100, false)
+W.findButton(AuctionHouseFrame.ItemBuyFrame, "Cold call list"):Click()
+for _, e in ipairs(CC.Sellers(db.lists["100:0:0"])) do if e.seller == "Grumbo" then gone = e end end
+eq(gone.gone, false, "relisted seller is live again")
+eq(gone.listings, 1, "old gone row not carried over a live seller")
+
+-- An incomplete scan carries old rows over without marking them gone
+local key = "103:0:0"
+local before = #CC.Sellers(db.lists[key])
+W.ah.items[103] = { rows = { pr[1] }, pageSize = 1 }
+W.ah.items[103].rows[2] = pr[2]
+W.ah.given = {}
+W.ah.ready = false
+W.openItemPage(103, false)
+W.findButton(AuctionHouseFrame.ItemBuyFrame, "Cold call list"):Click()
+W.run(25)
+W.ah.ready = true
+local nGone = 0
+for _, e in ipairs(CC.Sellers(db.lists[key])) do if e.gone then nGone = nGone + 1 end end
+eq(#CC.Sellers(db.lists[key]), before, "incomplete scan keeps every seller")
+eq(nGone, 0, "incomplete scan marks nobody gone")

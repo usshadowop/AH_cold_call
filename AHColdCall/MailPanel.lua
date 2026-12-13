@@ -125,7 +125,7 @@ local Refresh, RefreshSent
 local function Build()
 	local db = DB()
 	panel = CreateFrame("Frame", "AHColdCallPanel", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-	panel:SetSize(WIDTH, 120 + ROWS * ROW_H + 40)
+	panel:SetSize(WIDTH, 144 + ROWS * ROW_H + 40)
 	panel:SetFrameStrata("HIGH")
 	if panel.SetBackdrop then
 		panel:SetBackdrop({
@@ -224,12 +224,13 @@ local function Build()
 	panel.pct, panel.pctBox, panel.fixed, panel.fixedBox = pct, pctBox, fixed, fixedBox
 
 	-- Message
-	local msgLabel = Label(panel, "Message", "GameFontHighlightSmall")
+	local msgLabel = Label(panel, "Listed", "GameFontHighlightSmall")
 	msgLabel:SetPoint("TOPLEFT", 16, -88)
-	local msgBox = EditBox(panel, WIDTH - 110)
-	msgBox:SetPoint("LEFT", msgLabel, "RIGHT", 10, 0)
+	msgLabel:SetWidth(44); msgLabel:SetJustifyH("LEFT")
+	local msgBox = EditBox(panel, WIDTH - 90)
+	msgBox:SetPoint("LEFT", msgLabel, "RIGHT", 8, 0)
 	msgBox:SetMaxLetters(500)
-	Tooltip(msgBox, "Mail text", "{item} the item, {price} your offer, {qty} units they list, {listed} their price "
+	Tooltip(msgBox, "Mail to sellers still listed", "{item} the item, {price} your offer, {qty} units they list, {listed} their price "
 		.. "each, {seller} their name. Clear the box to get the default back.")
 	msgBox:SetScript("OnTextChanged", function(self, user)
 		if user then db.template = self:GetText() end
@@ -239,8 +240,24 @@ local function Build()
 	end)
 	panel.msgBox = msgBox
 
+	local goneLabel = Label(panel, "Gone", "GameFontHighlightSmall")
+	goneLabel:SetPoint("TOPLEFT", 16, -112)
+	goneLabel:SetWidth(44); goneLabel:SetJustifyH("LEFT")
+	local goneBox = EditBox(panel, WIDTH - 90)
+	goneBox:SetPoint("LEFT", goneLabel, "RIGHT", 8, 0)
+	goneBox:SetMaxLetters(500)
+	Tooltip(goneBox, "Mail to sellers no longer listed", "For sellers whose listing has fallen off since an "
+		.. "earlier scan. Same fields as above. Clear the box to get the default back.")
+	goneBox:SetScript("OnTextChanged", function(self, user)
+		if user then db.goneTemplate = self:GetText() end
+	end)
+	goneBox:SetScript("OnEditFocusLost", function(self)
+		if self:GetText() == "" then db.goneTemplate = CC.DEFAULT_GONE_TEMPLATE; self:SetText(db.goneTemplate) end
+	end)
+	panel.goneBox = goneBox
+
 	-- Column headers
-	local y = -114
+	local y = -138
 	local cols = {
 		{ "Seller", 16, 130 }, { "Qty", 150, 40 }, { "Listed each", 192, 80 }, { "Offer each", 276, 80 },
 		{ "Left", 360, 40 },
@@ -313,6 +330,10 @@ local function Build()
 			GameTooltip:SetText(e.seller, 1, 1, 1)
 			GameTooltip:AddLine(string.format("%d listing%s, %d unit%s", e.listings, e.listings == 1 and "" or "s",
 				e.quantity, e.quantity == 1 and "" or "s"), nil, nil, nil, true)
+			if e.gone then
+				GameTooltip:AddLine("No longer listed" .. (e.goneAt and (" (gone " .. AgoText(e.goneAt) .. ")") or "")
+					.. ": sold or ran out. The mail uses the Gone message.", 1, 0.67, 0.2, true)
+			end
 			if e.shared then
 				GameTooltip:AddLine("Shares a price row with other sellers: the units are theirs together.", 1, 0.8, 0.3, true)
 			end
@@ -414,6 +435,7 @@ Refresh = function()
 	if not panel.pctBox:HasFocus() then panel.pctBox:SetText(tostring(db.percentOff or 0)) end
 	if not panel.fixedBox:HasFocus() then panel.fixedBox:SetText(CC.MoneyText(db.fixedPrice)) end
 	if not panel.msgBox:HasFocus() then panel.msgBox:SetText(db.template or CC.DEFAULT_TEMPLATE) end
+	if not panel.goneBox:HasFocus() then panel.goneBox:SetText(db.goneTemplate or CC.DEFAULT_GONE_TEMPLATE) end
 	panel.skip:SetChecked(db.skipContacted)
 
 	if n > 1 then panel.prev:Enable(); panel.next:Enable() else panel.prev:Disable(); panel.next:Disable() end
@@ -449,12 +471,12 @@ Refresh = function()
 		if e then
 			local mailed = CC.WasContacted(e.seller, list.itemID)
 			local name = e.seller
-			if mailed then name = "|cff55ff55" .. name .. "|r" end
+			if mailed then name = "|cff55ff55" .. name .. "|r" elseif e.gone then name = "|cff999999" .. name .. "|r" end
 			r.fields[1]:SetText(name)
 			r.fields[2]:SetText(tostring(e.quantity) .. (e.shared and "*" or ""))
 			r.fields[3]:SetText(CC.MoneyText(e.unitPrice))
 			r.fields[4]:SetText(CC.MoneyText(CC.OfferFor(e.unitPrice)))
-			r.fields[5]:SetText(e.timeLeft or "?")
+			r.fields[5]:SetText(e.gone and "|cffffaa33gone|r" or (e.timeLeft or "?"))
 			r.button:SetText(mailed and "Again" or "Mail")
 			if atMailbox then r.button:Enable() else r.button:Disable() end
 			r:Show()
@@ -466,6 +488,9 @@ Refresh = function()
 	local parts = {}
 	if list then
 		parts[#parts + 1] = string.format("%d seller%s", #sellers, #sellers == 1 and "" or "s")
+		local nGone = 0
+		for _, e in ipairs(sellers) do if e.gone then nGone = nGone + 1 end end
+		if nGone > 0 then parts[#parts + 1] = nGone .. " no longer listed" end
 		if (list.unknownRows or 0) > 0 then parts[#parts + 1] = list.unknownRows .. " without a name" end
 		if #sellers > ROWS then
 			parts[#parts + 1] = string.format("%d-%d shown", offset + 1, math.min(#sellers, offset + ROWS))

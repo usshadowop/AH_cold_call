@@ -105,6 +105,9 @@ eq(W.ah.replicateCalls, 1, "whole-house scan asked for")
 W.run(5)
 local dl = db.lists["100:0:0"]
 eq(dl.source, "deep", "deep list replaced the page list")
-eq(#dl.rows, 2, "only the item's auctions kept")
-eq(dl.rows[2].unitPrice, 150000, "bid-only stack priced per unit")
-eq(dl.rows[1].timeLeft, "Long", "band from the replicate list")
+local liveRows = {}
+for _, r in ipairs(dl.rows) do if not r.gone then liveRows[#liveRows + 1] = r end end
+eq(#liveRows, 2, "only the item's auctions kept")
+eq(#dl.rows - #liveRows, 7, "the page list's sellers kept, marked gone (deep scan is complete)")
+eq(liveRows[2].unitPrice, 150000, "bid-only stack priced per unit")
+eq(liveRows[1].timeLeft, "Long", "band from the replicate list")

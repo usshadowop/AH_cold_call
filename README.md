@@ -23,7 +23,9 @@ Copy the `AHColdCall` folder into `World of Warcraft\_forever_\Interface\AddOns\
 3. Open a mailbox. The Cold call list panel opens beside it:
    - `<` `>` pick which saved list (newest first, up to 30 kept); **Remove** deletes one.
    - **% off listing** or **Fixed price each** sets the offer. A fixed price takes `20`, `20.5`, `20g 50s` or `75s`.
-   - **Message** is the mail text. `{item}`, `{price}`, `{qty}`, `{listed}` and `{seller}` are filled in per seller.
+   - **Listed** is the mail text for sellers still listed; **Gone** is the one for sellers whose listing has
+     fallen off since an earlier scan (they stay on the list, greyed, marked gone, and can still be mailed).
+     Both use the same fields. `{item}`, `{price}`, `{qty}`, `{listed}` and `{seller}` are filled in per seller.
      Clear it to get the default back.
    - One row per seller: units listed, their cheapest price each, your offer each, time left on that listing.
      Hover a row to read the mail it will make.

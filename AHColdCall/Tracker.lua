@@ -55,7 +55,7 @@ function CC.CheckListAgainstOutreach(list)
 		if e.itemID == list.itemID and not e.goneAt and list.scannedAt >= e.sentAt then
 			local seen
 			for _, row in ipairs(list.rows) do
-				if SameName(row.seller, e.seller) then seen = row; break end
+				if not row.gone and SameName(row.seller, e.seller) then seen = row; break end
 			end
 			if seen then
 				e.lastSeenAt, e.lastTimeLeft = now, seen.timeLeft

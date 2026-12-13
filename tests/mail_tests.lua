@@ -3,7 +3,8 @@ local W = WOWSTUB
 local db = CC.DB()
 
 db.priceMode, db.percentOff = "percent", 15
--- Put the spinning wheel page list back on top.
+-- Start the spinning wheel list afresh (no sellers carried over from the deep scan), on top.
+CC.RemoveList("100:0:0")
 W.openItemPage(100, false)
 W.ah.items[100].rows[4].owners = {}
 W.findButton(AuctionHouseFrame.ItemBuyFrame, "Cold call list"):Click()
