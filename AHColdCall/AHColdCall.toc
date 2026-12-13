@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: AH Cold Call
+## Notes: Lists the sellers of an auction house item, then prefills a "sell it to me COD" mail to each at the mailbox.
+## Author: usshadowop
+## Version: 0.1.0
+## SavedVariables: AHColdCallDB
+## IconTexture: Interface\Icons\INV_Letter_15
+
+Core.lua
+Scan.lua
+MailPanel.lua
