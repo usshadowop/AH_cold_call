@@ -30,8 +30,10 @@ end
 
 local function IsSecret(v) return issecretvalue and issecretvalue(v) end
 
--- Adds one auction's rows to list.rows: one row per named seller other than you.
-local function AddRows(list, owners, quantity, unitPrice, timeLeft, auctionID, containsOwnerItem)
+-- Adds one result row to list.rows: one row per named seller other than you.
+-- perOwner: the row groups identical auctions, one per owner (gear and recipe rows do this [game]), so each seller
+-- gets an even share of the quantity. Otherwise (stackable rows) the split is unknown and the row is marked shared.
+local function AddRows(list, owners, quantity, unitPrice, timeLeft, auctionID, containsOwnerItem, perOwner, totalOwners)
 	if IsSecret(unitPrice) or IsSecret(quantity) then return end
 	local named, mine = {}, containsOwnerItem
 	for _, name in ipairs(owners or {}) do
@@ -46,11 +48,17 @@ local function AddRows(list, owners, quantity, unitPrice, timeLeft, auctionID, c
 		if not mine then list.unknownRows = list.unknownRows + 1 end
 		return
 	end
-	local shared = #named > 1 or #(owners or {}) > #named
+	local numOwners = math.max(#(owners or {}), tonumber(totalOwners) or 0)
+	local shared = #named > 1 or numOwners > #named
+	local each = quantity
+	if perOwner and numOwners > 1 and quantity and quantity % numOwners == 0 then
+		each = quantity / numOwners
+		shared = false
+	end
 	for _, name in ipairs(named) do
 		list.rows[#list.rows + 1] = {
 			seller = name,
-			quantity = quantity,
+			quantity = each,
 			unitPrice = unitPrice,
 			timeLeft = timeLeft,
 			auctionID = auctionID,
@@ -103,12 +111,14 @@ local function ReadRows(scan)
 		for i = 1, n do
 			local r = C_AuctionHouse.GetItemSearchResultInfo(key, i)
 			if r then
+				-- [game] A gear or recipe row is one price with the pieces listed at it: quantity is how many pieces,
+				-- owners who listed them, and buyoutAmount is the price of ONE piece (what Blizzard's list shows).
+				-- Item Sniper learned the same (ItemSniper.lua, 1.74.0).
 				local qty = (r.quantity and r.quantity > 0) and r.quantity or 1
 				local price = r.buyoutAmount
 				if not price or price == 0 then price = r.bidAmount or r.minBid end
-				local unit = price and math.floor(price / qty) or nil
-				AddRows(list, r.owners, qty, unit, TimeLeftText(r.timeLeft) or SecondsText(r.timeLeftSeconds),
-					r.auctionID, r.containsOwnerItem)
+				AddRows(list, r.owners, qty, price, TimeLeftText(r.timeLeft) or SecondsText(r.timeLeftSeconds),
+					r.auctionID, r.containsOwnerItem, true, r.totalNumberOfOwners)
 			end
 		end
 	end

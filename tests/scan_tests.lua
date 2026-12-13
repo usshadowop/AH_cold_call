@@ -13,10 +13,11 @@ check(W.findButton(AuctionHouseFrame.CommoditiesBuyFrame, "Cold call list") ~= n
 local B = Enum.AuctionHouseTimeLeftBand
 W.ah.items[100] = { rows = {
 	{ auctionID = 1, owners = { "Grumbo" }, quantity = 1, buyoutAmount = 212000, timeLeft = B.Long },
-	{ auctionID = 2, owners = { "Zekka-Otherrealm" }, quantity = 4, buyoutAmount = 4 * 213999, timeLeft = B.Medium },
+	-- as the game sends it: four one-item auctions at one price, grouped, one owner each, buyout of one
+	{ auctionID = 2, owners = { "Zekka-Otherrealm", "Ann", "Bo", "Cy" }, totalNumberOfOwners = 4, quantity = 4, buyoutAmount = 213999, timeLeft = B.Medium },
 	{ auctionID = 3, owners = { "player" }, quantity = 1, buyoutAmount = 214500, timeLeft = B.Long, containsOwnerItem = true },
 	{ auctionID = 4, owners = {}, quantity = 1, buyoutAmount = 227290, timeLeft = B.VeryLong },
-	{ auctionID = 5, owners = { "Grumbo" }, quantity = 2, buyoutAmount = 2 * 227400, timeLeft = B.Short },
+	{ auctionID = 5, owners = { "Grumbo" }, quantity = 2, buyoutAmount = 227400, timeLeft = B.Short },
 	{ auctionID = 6, owners = { "Bidonly" }, quantity = 1, minBid = 150000, timeLeft = B.Short },
 } }
 
@@ -26,14 +27,18 @@ itemBtn:Click()
 local list = db.lists["100:0:0"]
 check(list ~= nil, "list saved under the item key")
 eq(W.ah.requests - before, 0, "all rows were there: no request sent")
-eq(#list.rows, 4, "own auction and the nameless one left out")
+eq(#list.rows, 7, "own auction and the nameless one left out, grouped row split per owner")
 eq(list.unknownRows, 1, "nameless row counted")
 eq(list.itemName, "Blueprint: Spinning Wheel", "item name")
-eq(list.rows[2].unitPrice, 213999, "price per unit from a stack's buyout")
-eq(list.rows[2].timeLeft, "Medium", "time left band as text")
-eq(list.rows[4].unitPrice, 150000, "no buyout: the minimum bid")
+eq(list.rows[2].unitPrice, 213999, "grouped row: buyout is the price of one, not divided")
+eq(list.rows[2].quantity, 1, "grouped row: one each for four owners")
+eq(list.rows[2].shared, nil, "grouped row split evenly is not shared")
+eq(list.rows[6].unitPrice, 227400, "two from one seller: price of one")
+eq(list.rows[6].quantity, 2, "two from one seller")
+eq(list.rows[3].timeLeft, "Medium", "time left band as text")
+eq(list.rows[7].unitPrice, 150000, "no buyout: the minimum bid")
 eq(db.order[1], "100:0:0", "newest list first")
-check(W.printed[#W.printed]:find("4 listings from 3 sellers") ~= nil, "summary printed: " .. W.printed[#W.printed])
+check(W.printed[#W.printed]:find("7 listings from 6 sellers") ~= nil, "summary printed: " .. W.printed[#W.printed])
 
 -- paging: the server hands out two rows at a time
 W.items[101] = { name = "Pattern: Thing" }
