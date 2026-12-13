@@ -147,6 +147,7 @@ local function Finish()
 	scan = nil
 	if s.ticker then s.ticker:Cancel() end
 	local list = ReadRows(s)
+	list.complete = s.full or nil
 	CC.SaveList(list)
 	CC.lastList = list
 	local sellers = CC.Sellers(list)
@@ -305,6 +306,7 @@ local function DeepRead()
 		if i >= total then
 			runner:SetScript("OnUpdate", nil)
 			deep = nil
+			list.complete = true
 			CC.SaveList(list)
 			CC.lastList = list
 			local sellers = CC.Sellers(list)

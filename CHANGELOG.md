@@ -1,8 +1,28 @@
 # Changelog
 
-## 0.1.1
+## 0.2.0
 
 Build: newest on main (https://github.com/usshadowop/AH_cold_call/archive/refs/heads/main.zip)
+
+Keeps track of every offer you send.
+
+- Each mail the game confirms as sent is recorded: seller, item, your offer, their price, when.
+- **Sent (n)** on the mailbox panel shows them all, newest first, with a status:
+  - **Waiting**: no news yet.
+  - **Gone**: a later Cold call list of that item no longer has their listing (sold or ran out; the game does not
+    say which). Only a list that got every page and every seller name can say this. Scan the item again to update it.
+  - **Replied**: a mail from them arrived after your offer.
+  - **COD in**: they sent the item COD (it is in your inbox).
+  - **Whisper**: they whispered you.
+  Hover a line for the details (their mail's subject, the whisper, the COD amount). **X** removes a line.
+- Hovering a seller you mailed in the seller list also shows that status.
+- Watch for: when a mail arrived is worked out from its days left (30 days for mail, 3 for COD), not checked on
+  Forever, so a reply could be missed or an old mail taken for one. Tell me if you see that.
+- Saved settings: one new table (`outreach`). Older builds ignore it.
+
+## 0.1.1
+
+Build: https://github.com/usshadowop/AH_cold_call/archive/24541c3.zip
 
 Fixes wrong prices and quantities for gear and recipes (seen in game on Blueprint: Spinning Wheel).
 

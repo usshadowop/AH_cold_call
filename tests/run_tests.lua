@@ -23,7 +23,7 @@ function eq(a, b, text)
 	check(a == b, text .. " (got " .. tostring(a) .. ", expected " .. tostring(b) .. ")")
 end
 
-for _, f in ipairs({ "core_tests.lua", "scan_tests.lua", "mail_tests.lua" }) do
+for _, f in ipairs({ "core_tests.lua", "scan_tests.lua", "mail_tests.lua", "tracker_tests.lua" }) do
 	dofile(ROOT .. "/tests/" .. f)
 end
 print(string.format("%d passed, %d failed", passed, failed))

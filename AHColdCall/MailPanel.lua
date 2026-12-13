@@ -10,6 +10,7 @@ local WIDTH = 460
 local panel
 local current = 1     -- index into db.order
 local offset = 0      -- first seller shown
+local mode = "sellers" -- "sellers" (the chosen list) or "sent" (offers sent so far)
 local pending         -- { seller, itemID } of the mail filled in last
 local sending         -- the same, once SendMail was called for it
 
@@ -49,7 +50,7 @@ function CC.ComposeMail(list, entry)
 		CC.Print("open a mailbox first.")
 		return false
 	end
-	local subject, body = CC.BuildMail(list, entry)
+	local subject, body, offer = CC.BuildMail(list, entry)
 	if MailFrameTab_OnClick then MailFrameTab_OnClick(nil, 2) end
 	local nameBox = SendMailNameEditBox
 	local subjectBox = SendMailSubjectEditBox
@@ -63,7 +64,10 @@ function CC.ComposeMail(list, entry)
 	bodyBox:SetText(body)
 	if bodyBox.SetCursorPosition then bodyBox:SetCursorPosition(0) end
 	if SendMailFrame_Update then SendMailFrame_Update() end
-	pending = { seller = entry.seller, itemID = list.itemID }
+	pending = {
+		seller = entry.seller, itemID = list.itemID, itemName = list.itemName, offer = offer,
+		listed = entry.unitPrice, quantity = entry.quantity, timeLeft = entry.timeLeft, subject = subject,
+	}
 	return true
 end
 
@@ -82,7 +86,7 @@ if hooksecurefunc and SendMail then
 end
 CC.On("MAIL_SEND_SUCCESS", function()
 	if sending then
-		CC.MarkContacted(sending.seller, sending.itemID)
+		CC.RecordSent(sending)
 		sending, pending = nil, nil
 		if CC.RefreshMailPanel then CC.RefreshMailPanel() end
 	end
@@ -116,7 +120,7 @@ local function Tooltip(frame, title, text)
 	frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
-local Refresh
+local Refresh, RefreshSent
 
 local function Build()
 	local db = DB()
@@ -154,7 +158,7 @@ local function Build()
 	nextB:SetPoint("LEFT", prev, "RIGHT", 2, 0)
 	local listName = Label(panel, "", "GameFontHighlight")
 	listName:SetPoint("LEFT", nextB, "RIGHT", 8, 0)
-	listName:SetWidth(270); listName:SetJustifyH("LEFT"); listName:SetWordWrap(false)
+	listName:SetWidth(210); listName:SetJustifyH("LEFT"); listName:SetWordWrap(false)
 	local remove = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 	remove:SetSize(70, 20); remove:SetText("Remove")
 	remove:SetPoint("TOPRIGHT", -14, -34)
@@ -166,6 +170,17 @@ local function Build()
 		if key then CC.RemoveList(key) end
 	end)
 	panel.listName, panel.prev, panel.next, panel.remove = listName, prev, nextB, remove
+	local sentB = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+	sentB:SetSize(80, 20)
+	sentB:SetPoint("RIGHT", remove, "LEFT", -4, 0)
+	Tooltip(sentB, "Sent offers", "Every offer mail sent: whether their listing was still up at the next scan, "
+		.. "and whether they mailed back, sent the item COD or whispered you.")
+	sentB:SetScript("OnClick", function()
+		mode = (mode == "sent") and "sellers" or "sent"
+		offset = 0
+		Refresh()
+	end)
+	panel.sentButton = sentB
 
 	-- Offer
 	local pct = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
@@ -230,10 +245,12 @@ local function Build()
 		{ "Seller", 16, 130 }, { "Qty", 150, 40 }, { "Listed each", 192, 80 }, { "Offer each", 276, 80 },
 		{ "Left", 360, 40 },
 	}
-	for _, c in ipairs(cols) do
+	panel.cols, panel.headers = cols, {}
+	for k, c in ipairs(cols) do
 		local h = Label(panel, c[1], "GameFontNormalSmall")
 		h:SetPoint("TOPLEFT", c[2], y)
 		h:SetWidth(c[3]); h:SetJustifyH("LEFT")
+		panel.headers[k] = h
 	end
 
 	-- Rows
@@ -257,10 +274,39 @@ local function Build()
 		b:SetText("Mail")
 		r.button = b
 		b:SetScript("OnClick", function()
+			if mode == "sent" then
+				if r.sentIndex then CC.RemoveOutreach(r.sentIndex); Refresh() end
+				return
+			end
 			local list = CurrentList()
 			if list and r.entry then CC.ComposeMail(list, r.entry) end
 		end)
 		r:SetScript("OnEnter", function(self)
+			if mode == "sent" then
+				local e = self.sent
+				if not e then return end
+				local _, long = CC.OutreachStatus(e)
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:SetText(e.seller, 1, 1, 1)
+				GameTooltip:AddLine(string.format("%s%s: offered %s each (listed at %s)", e.itemName or "?",
+					(e.quantity or 1) > 1 and (" x" .. e.quantity) or "", CC.MoneyText(e.offer), CC.MoneyText(e.listed)),
+					nil, nil, nil, true)
+				GameTooltip:AddLine("Sent " .. AgoText(e.sentAt) .. ".", 0.8, 0.8, 0.8, true)
+				if e.lastSeenAt and e.lastSeenAt > e.sentAt and not e.goneAt then
+					GameTooltip:AddLine("Still listed " .. AgoText(e.lastSeenAt) .. " (" .. (e.lastTimeLeft or "?") .. " left).",
+						0.8, 0.8, 0.8, true)
+				end
+				GameTooltip:AddLine(long, 1, 0.82, 0, true)
+				if e.codAt and e.codAmount then GameTooltip:AddLine("COD asked: " .. CC.MoneyText(e.codAmount), 1, 0.82, 0, true) end
+				if e.replyAt and e.codAt then GameTooltip:AddLine("Also mailed: " .. (e.replySubject or ""), 0.8, 0.8, 0.8, true) end
+				if e.whisperAt and (e.codAt or e.replyAt) then
+					GameTooltip:AddLine("Also whispered: " .. (e.whisperText or ""), 0.8, 0.8, 0.8, true)
+				end
+				GameTooltip:AddLine("Scan the item again to see if their listing is still up. X removes this line.",
+					0.6, 0.6, 0.6, true)
+				GameTooltip:Show()
+				return
+			end
 			local list, e = CurrentList(), self.entry
 			if not (list and e) then return end
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -273,6 +319,11 @@ local function Build()
 			local when = CC.WasContacted(e.seller, list.itemID)
 			if when then
 				GameTooltip:AddLine("Mailed " .. AgoText(when) .. ". Right-click to forget.", 0.3, 1, 0.3, true)
+				local sent = CC.OutreachFor(e.seller, list.itemID)
+				if sent then
+					local _, long = CC.OutreachStatus(sent)
+					GameTooltip:AddLine(long, 1, 0.82, 0, true)
+				end
 			end
 			local _, body = CC.BuildMail(list, e)
 			GameTooltip:AddLine(" ")
@@ -282,7 +333,7 @@ local function Build()
 		r:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		r:SetScript("OnMouseUp", function(self, button)
 			local list = CurrentList()
-			if button == "RightButton" and list and self.entry then
+			if mode == "sellers" and button == "RightButton" and list and self.entry then
 				CC.ClearContacted(self.entry.seller, list.itemID)
 				Refresh()
 			end
@@ -313,6 +364,45 @@ local function Build()
 	panel.status = status
 end
 
+-- The record of offers sent, newest first.
+RefreshSent = function(outreach)
+	panel.prev:Disable(); panel.next:Disable(); panel.remove:Disable()
+	panel.listName:SetText("Offers sent")
+	panel.headers[2]:SetText("Item"); panel.headers[3]:SetText(""); panel.headers[5]:SetText("Status")
+	local total = #outreach
+	local maxOffset = math.max(0, total - ROWS)
+	if offset > maxOffset then offset = maxOffset end
+	if offset < 0 then offset = 0 end
+	local counts = { waiting = 0, answered = 0, gone = 0 }
+	for _, e in ipairs(outreach) do
+		if e.codAt or e.replyAt or e.whisperAt then counts.answered = counts.answered + 1
+		elseif e.goneAt then counts.gone = counts.gone + 1
+		else counts.waiting = counts.waiting + 1 end
+	end
+	for i, r in ipairs(panel.rows) do
+		local idx = total - (i + offset) + 1
+		local e = outreach[idx]
+		r.entry = nil
+		r.sent, r.sentIndex = e, e and idx or nil
+		if e then
+			r.fields[2]:SetWidth(160); r.fields[5]:SetWidth(70)
+			r.fields[1]:SetText(e.seller)
+			r.fields[2]:SetText(e.itemName or "?")
+			r.fields[3]:SetText("")
+			r.fields[4]:SetText(CC.MoneyText(e.offer))
+			r.fields[5]:SetText((CC.OutreachStatus(e)))
+			r.button:SetSize(20, 18)
+			r.button:SetText("X")
+			r.button:Enable()
+			r:Show()
+		else
+			r:Hide()
+		end
+	end
+	panel.status:SetText(string.format("%d sent: %d answered, %d gone, %d waiting", total, counts.answered,
+		counts.gone, counts.waiting))
+end
+
 Refresh = function()
 	if not panel or not panel:IsShown() then return end
 	local db = DB()
@@ -330,6 +420,15 @@ Refresh = function()
 	if current <= 1 then panel.prev:Disable() end
 	if current >= n then panel.next:Disable() end
 	if list then panel.remove:Enable() else panel.remove:Disable() end
+
+	local outreach = db.outreach or {}
+	panel.sentButton:SetText(mode == "sent" and "Sellers" or ("Sent (" .. #outreach .. ")"))
+	if mode == "sent" then return RefreshSent(outreach) end
+	panel.headers[2]:SetText("Qty"); panel.headers[3]:SetText("Listed each"); panel.headers[5]:SetText("Left")
+	for _, r in ipairs(panel.rows) do
+		r.fields[2]:SetWidth(panel.cols[2][3]); r.fields[5]:SetWidth(panel.cols[5][3]); r.button:SetSize(52, 18)
+		r.sent, r.sentIndex = nil, nil
+	end
 
 	local sellers = list and VisibleSellers(list) or {}
 	local maxOffset = math.max(0, #sellers - ROWS)

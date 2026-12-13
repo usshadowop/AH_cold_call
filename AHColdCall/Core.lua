@@ -15,6 +15,7 @@ local DEFAULTS = {
 	lists = {},            -- [listKey] = list (see Scan.lua for its fields)
 	order = {},            -- listKeys, newest first
 	contacted = {},        -- ["seller|itemID"] = time() the mail went out
+	outreach = {},         -- offers sent, oldest first (see Tracker.lua)
 	priceMode = "percent", -- "percent" (off the seller's cheapest listing) or "fixed"
 	percentOff = 15,
 	fixedPrice = 0,        -- copper per unit
@@ -102,6 +103,7 @@ function CC.SaveList(list)
 		local old = table.remove(db.order)
 		db.lists[old] = nil
 	end
+	if CC.CheckListAgainstOutreach then CC.CheckListAgainstOutreach(list) end
 	if CC.OnListsChanged then CC.OnListsChanged(key) end
 end
 

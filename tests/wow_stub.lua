@@ -230,6 +230,13 @@ function SendMail(name, subject, body)
 		if W.mailFails then W.fire("MAIL_FAILED") else W.fire("MAIL_SEND_SUCCESS") end
 	end)
 end
+-- W.inbox = { { sender=, subject=, cod=, daysLeft=, itemCount= }, ... }
+W.inbox = {}
+function GetInboxNumItems() return #W.inbox end
+function GetInboxHeaderInfo(i)
+	local m = W.inbox[i]
+	return nil, nil, m.sender, m.subject, 0, m.cod or 0, m.daysLeft, m.itemCount or 0, false, false, false, true
+end
 function W.openMailbox() MailFrame.shown = true; W.fire("MAIL_SHOW") end
 function W.closeMailbox() MailFrame.shown = false; W.fire("MAIL_CLOSED") end
 

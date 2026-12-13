@@ -31,6 +31,11 @@ Copy the `AHColdCall` folder into `World of Warcraft\_forever_\Interface\AddOns\
 4. A seller turns green once the game confirms the mail went out, and the button reads **Again**. Right-click a
    row to forget that, or tick **Hide sellers already mailed**.
 
+5. **Sent (n)** on the panel lists every offer sent, with what came of it: **Waiting**, **Gone** (a later list of
+   that item no longer has their listing, so it sold or ran out), **Replied** (a mail from them since), **COD in**
+   (they sent the item COD) or **Whisper**. Make a new Cold call list of the item to update who is still listed.
+   Hover a line for details; **X** removes it.
+
 Slash commands: `/coldcall` (or `/ahcc`) shows the panel anywhere; `/coldcall deep`, `/coldcall reset contacted`,
 `/coldcall version`.
 
