@@ -24,6 +24,7 @@ local DEFAULTS = {
 	goneTemplate = CC.DEFAULT_GONE_TEMPLATE, -- for sellers whose listing has fallen off
 	subject = CC.DEFAULT_SUBJECT,
 	skipContacted = false, -- hide sellers already mailed about this item
+	paused = false,        -- the off switch (Pause.lua)
 }
 
 local db
@@ -220,6 +221,7 @@ CC.handlers = {}
 local ev = CreateFrame("Frame")
 CC.eventFrame = ev
 ev:SetScript("OnEvent", function(_, event, ...)
+	if CC.paused and not CC.PAUSE_OK[event] then return end -- the off switch (Pause.lua)
 	local list = CC.handlers[event]
 	if list then for _, fn in ipairs(list) do fn(...) end end
 end)
@@ -248,20 +250,28 @@ SLASH_AHCOLDCALL1 = "/coldcall"
 SLASH_AHCOLDCALL2 = "/ahcc"
 SlashCmdList.AHCOLDCALL = function(msg)
 	msg = (msg or ""):lower():match("^%s*(.-)%s*$")
-	if msg == "" or msg == "show" then
+	local word, rest = msg:match("^(%S+)%s*(.*)$")
+	word = word or ""
+	if word == "pause" then
+		CC.PauseCommand(rest)
+	elseif word == "settings" or word == "options" or (CC.paused and msg == "") then
+		CC.ToggleSettings()
+	elseif word == "version" then
+		CC.Print("version " .. CC.version)
+	elseif word == "help" or (not CC.paused and msg ~= "" and msg ~= "show" and msg ~= "hide" and msg ~= "deep" and msg ~= "reset contacted") then
+		CC.Print("/coldcall show | hide | deep | reset contacted | settings | pause [on|off] | version")
+		CC.Print("Make a list with the Cold call list button on an auction house item page, then open a mailbox.")
+	elseif CC.paused then
+		CC.Print("paused. /coldcall pause off (or untick Pause in the settings) resumes it.")
+	elseif msg == "" or msg == "show" then
 		if CC.ToggleMailPanel then CC.ToggleMailPanel(true) end
 	elseif msg == "hide" then
 		if CC.ToggleMailPanel then CC.ToggleMailPanel(false) end
 	elseif msg == "deep" then
 		if CC.DeepScan then CC.DeepScan() end
-	elseif msg == "version" then
-		CC.Print("version " .. CC.version)
 	elseif msg == "reset contacted" then
 		wipe(db.contacted)
 		CC.Print("forgot who was mailed.")
 		if CC.RefreshMailPanel then CC.RefreshMailPanel() end
-	else
-		CC.Print("/coldcall show | hide | deep | reset contacted | version")
-		CC.Print("Make a list with the Cold call list button on an auction house item page, then open a mailbox.")
 	end
 end

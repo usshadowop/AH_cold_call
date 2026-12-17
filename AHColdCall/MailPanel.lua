@@ -81,6 +81,7 @@ end
 -- A seller counts as mailed only once the game says the mail went out.
 if hooksecurefunc and SendMail then
 	hooksecurefunc("SendMail", function(recipient)
+		if CC.paused then return end
 		if pending and SameName(recipient, pending.seller) then sending = pending else sending = nil end
 	end)
 end
@@ -145,6 +146,15 @@ local function Build()
 
 	local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", -2, -2)
+	local cog = CreateFrame("Button", nil, panel) -- the yellow gear: opens the settings window (OPTIONS-MENUS.md)
+	cog:SetSize(16, 16)
+	cog:SetPoint("RIGHT", close, "LEFT", -4, 0)
+	cog:SetNormalTexture("Interface\\AddOns\\AHColdCall\\media\\Gear")
+	cog:SetHighlightTexture("Interface\\AddOns\\AHColdCall\\media\\Gear", "ADD")
+	if cog.GetHighlightTexture and cog:GetHighlightTexture() then cog:GetHighlightTexture():SetAlpha(0.4) end
+	Tooltip(cog, "Options", "The addon's settings. The same options are under Options > AddOns > AH Cold Call.")
+	cog:SetScript("OnClick", function() CC.ToggleSettings() end)
+	panel.cog = cog
 
 	local title = Label(panel, "Cold call list", "GameFontNormal")
 	title:SetPoint("TOPLEFT", 16, -14)
@@ -363,6 +373,7 @@ local function Build()
 	end
 	panel:EnableMouseWheel(true)
 	panel:SetScript("OnMouseWheel", function(_, delta)
+		if CC.paused then return end
 		offset = offset - delta * 3
 		Refresh()
 	end)
@@ -504,6 +515,10 @@ CC.RefreshMailPanel = Refresh
 function CC.ToggleMailPanel(show)
 	if not panel then Build() end
 	if show == nil then show = not panel:IsShown() end
+	if show and CC.paused then -- while paused the one window that opens is the settings
+		CC.ToggleSettings(true)
+		return
+	end
 	if show then
 		panel:ClearAllPoints()
 		if AtMailbox() then

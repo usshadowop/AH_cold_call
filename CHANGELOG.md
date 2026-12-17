@@ -1,8 +1,28 @@
 # Changelog
 
-## 0.3.0
+## 0.4.0
 
 Build: newest on main (https://github.com/usshadowop/AH_cold_call/archive/refs/heads/main.zip)
+
+A Pause switch, so you can turn the addon off and on without the AddOns list or a /reload.
+
+- **Pause AH Cold Call** is the first box in the new settings. Ticked, nothing runs: the Cold call list button
+  does nothing, no list is read, the mailbox panel stays shut and does not pop up at a mailbox, and a mail sent
+  while paused is not counted as an offer. A list being read or a deep scan stops at once, unsaved. Unticking it
+  brings back the panel if it was open.
+- `/coldcall pause` toggles it (`/coldcall pause on` / `off` too). While paused, every other command answers one
+  line saying how to resume, and a bare `/coldcall` opens the settings instead of the panel.
+- **Settings in two places**: a yellow cog beside the X on the mailbox panel opens the addon's settings window
+  (version at its top), and the same options are under Options > AddOns > AH Cold Call. Each option has a "?"
+  with a tooltip. `/coldcall settings` opens the window too.
+- Pause is saved, so a paused addon stays paused over a /reload and says so in chat at login.
+- Saved settings: one new setting (`paused`, off by default). Nothing else changed.
+- Not tested in game: the whole feature is from the test suite only. Watch for the cog and the "?" icons drawing,
+  and the Options > AddOns page appearing.
+
+## 0.3.0
+
+Build: https://github.com/usshadowop/AH_cold_call/archive/9dd7d88.zip
 
 Sellers whose listings fall off stay on the list.
 

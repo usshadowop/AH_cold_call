@@ -7,6 +7,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def whisper_check():
     bad = []
     for name in os.listdir(os.path.join(ROOT, "AHColdCall")):
+        if not name.endswith((".lua", ".toc", ".xml")):
+            continue
         with open(os.path.join(ROOT, "AHColdCall", name), encoding="utf-8") as f:
             if "TELL_MESSAGE" in f.read():
                 bad.append(name)

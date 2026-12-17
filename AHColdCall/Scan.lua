@@ -230,6 +230,16 @@ end
 
 function CC.IsScanning() return scan ~= nil end
 
+-- Drops whatever is in progress without saving: the list being read and the deep scan (Pause calls this).
+function CC.Stop()
+	if scan then
+		if scan.ticker then scan.ticker:Cancel() end
+		scan = nil
+		if CC.UpdateScanButtons then CC.UpdateScanButtons() end
+	end
+	if CC.StopDeep then CC.StopDeep() end
+end
+
 -- The button ------------------------------------------------------------------------------------------------------
 
 CC.scanButtons = {}
@@ -243,7 +253,7 @@ local function MakeButton(parent)
 	else
 		b:SetPoint("TOPLEFT", parent, "TOPLEFT", 140, -2)
 	end
-	b:SetScript("OnClick", function() CC.StartScan() end)
+	b:SetScript("OnClick", function() if CC.paused then return end CC.StartScan() end)
 	b:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText("Cold call list", 1, 1, 1, 1, true)
@@ -295,7 +305,9 @@ local function DeepRead()
 	local i = 0
 	local runner
 	runner = CreateFrame("Frame")
+	d.runner = runner
 	runner:SetScript("OnUpdate", function()
+		if CC.paused or deep ~= d then runner:SetScript("OnUpdate", nil) return end -- stopped (Pause / CC.Stop)
 		local stop = math.min(total, i + DEEP_PER_FRAME)
 		for idx = i + 1, stop do
 			local info = { C_AuctionHouse.GetReplicateItemInfo(idx) }
@@ -329,6 +341,11 @@ CC.On("REPLICATE_ITEM_LIST_UPDATE", function()
 		C_Timer.After(DEEP_SETTLE, DeepRead)
 	end
 end)
+
+function CC.StopDeep()
+	if deep and deep.runner then deep.runner:SetScript("OnUpdate", nil) end
+	deep = nil
+end
 
 function CC.DeepScan()
 	if deep then CC.Print("a deep scan is already running.") return end

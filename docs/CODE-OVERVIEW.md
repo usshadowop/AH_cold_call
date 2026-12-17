@@ -3,10 +3,12 @@
 | File | What it does |
 |---|---|
 | `AHColdCall/Core.lua` | The `AHColdCall` global, saved data and defaults, events (`CC.On`), money text and parsing, the offer price, the mail text, seller grouping, the slash command. |
+| `AHColdCall/Pause.lua` | The off switch (`CC.paused`, `CC.SetPaused`, `CC.PAUSE_OK`, `/coldcall pause`): the event dispatcher in Core, the scan button, the deep scan's ticks, the `SendMail` hook and the panel read it first. Pausing calls `CC.Stop` and hides the panel; resuming shows it again. |
+| `AHColdCall/Options.lua` | The settings, built once from `CC.OPTIONS` for both the addon's settings window (`AHColdCallSettingsFrame`, the cog on the panel, `/coldcall settings`) and the canvas page under Options > AddOns. Every option has a "?" tooltip. |
 | `AHColdCall/Scan.lua` | The **Cold call list** button on `AuctionHouseFrame.ItemBuyFrame` and `.CommoditiesBuyFrame`, reading their rows into a list (asking for more pages through the throttle gate), and the `/coldcall deep` whole-house scan. |
 | `AHColdCall/Tracker.lua` | The record of offers sent (`outreach`): `CC.RecordSent`, status from later lists (`CheckListAgainstOutreach`, called by `SaveList`), the inbox (`ScanInbox` on `MAIL_SHOW` / `MAIL_INBOX_UPDATE`) and whispers. |
 | `AHColdCall/MailPanel.lua` | The panel beside the mailbox: list picker, offer settings, message, seller rows with **Mail**, and marking a seller once `SendMail` to them is followed by `MAIL_SEND_SUCCESS`. |
-| `tests/` | `python3 tests/run.py`: a small fake client (`wow_stub.lua`) and the checks. |
+| `tests/` | `python3 tests/run.py`: a small fake client (`wow_stub.lua`) and the checks. `pause_tests.lua` fails when a handler, hook or binding lacks the `CC.paused` guard or a `pause-exempt` comment. |
 
 ## Saved data (`AHColdCallDB`)
 
@@ -20,7 +22,7 @@
   `subject`, `sentAt`, `lastSeenAt`, `lastTimeLeft`, and when known `goneAt`, `replyAt`/`replySubject`,
   `codAt`/`codAmount`, `whisperAt`/`whisperText`.
 - `priceMode` (`percent` / `fixed`), `percentOff`, `fixedPrice` (copper per unit), `template`, `goneTemplate`, `subject`,
-  `skipContacted`.
+  `skipContacted`, `paused`.
 
 ## Main flows
 
@@ -33,3 +35,5 @@
    `goneTemplate` for them.
 4. Every saved list is checked against the offers of its item: a seller seen gets `lastSeenAt`; one missing from a
    complete list (every page, every row named) gets `goneAt`. The inbox and whispers fill in answers.
+5. Pause (`CC.SetPaused(true)`): `CC.Stop` drops the scan and deep scan, the panel hides, and `CC.On` lets only
+   `PAUSE_OK` events (loading, saving, the "closed" events) through until `SetPaused(false)`.

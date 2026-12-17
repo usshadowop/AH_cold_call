@@ -240,4 +240,28 @@ end
 function W.openMailbox() MailFrame.shown = true; W.fire("MAIL_SHOW") end
 function W.closeMailbox() MailFrame.shown = false; W.fire("MAIL_CLOSED") end
 
+
+-- (0.4.0) The game's options panel (Blizzard_Settings_Shared on the forever branch): a canvas category is the
+-- addon's own frame; the panel calls frame:OnRefresh() when it shows. W.settings.opened lists what
+-- Settings.OpenToCategory was asked to open.
+W.settings = { categories = {}, addOn = {}, opened = {} }
+Settings = { VarType = { Boolean = "boolean" }, Default = { True = true, False = false } }
+function Settings.RegisterCanvasLayoutCategory(frame, name)
+	local c = { name = name, frame = frame, ID = 1000 + #W.settings.categories }
+	function c:GetID() return self.ID end
+	function c:GetName() return self.name end
+	W.settings.categories[#W.settings.categories + 1] = c
+	return c
+end
+function Settings.RegisterAddOnCategory(c) W.settings.addOn[#W.settings.addOn + 1] = c end
+function Settings.OpenToCategory(id) W.settings.opened[#W.settings.opened + 1] = id end
+
+-- The slash command, as typed
+function W.slash(text) SlashCmdList.AHCOLDCALL(text) end
+-- The newest chat line holding the pattern, or nil
+function W.lastChat(pattern)
+	for i = #W.printed, 1, -1 do if W.printed[i]:find(pattern) then return W.printed[i] end end
+	return nil
+end
+
 return W
