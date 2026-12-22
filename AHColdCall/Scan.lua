@@ -185,8 +185,17 @@ local function Tick()
 	if RequestMore(s) then s.full = true; Finish() end
 end
 
-local function OnPageAdded()
-	if scan then scan.waitingSince = nil end
+-- (0.4.1) only this item's own result events end the wait for a page: another addon's search (Item Sniper's scan sends
+-- one every 0.65 s) used to end it, and the next tick asked for the same page again while it was still on its way
+local function OnPageAdded(arg)
+	local s = scan
+	if not s then return end
+	if type(arg) == "table" then -- ITEM_SEARCH_RESULTS_*: the item key
+		if arg.itemID ~= s.itemKey.itemID then return end
+	elseif type(arg) == "number" then -- COMMODITY_SEARCH_RESULTS_ADDED: the item ID
+		if arg ~= s.itemKey.itemID then return end
+	elseif not s.isCommodity then return end -- COMMODITY_SEARCH_RESULTS_RECEIVED names no item: a gear scan ignores it
+	s.waitingSince = nil
 end
 CC.On("ITEM_SEARCH_RESULTS_ADDED", OnPageAdded)
 CC.On("ITEM_SEARCH_RESULTS_UPDATED", OnPageAdded)
@@ -194,6 +203,7 @@ CC.On("COMMODITY_SEARCH_RESULTS_ADDED", OnPageAdded)
 CC.On("COMMODITY_SEARCH_RESULTS_RECEIVED", OnPageAdded)
 CC.On("AUCTION_HOUSE_CLOSED", function()
 	if scan then Finish() end
+	if deep then CC.StopDeep() end -- (0.4.1) no answer comes once it is closed; a read of 0 items must not be saved
 end)
 
 -- What the item page shows now: itemKey, isCommodity; or nil.
@@ -299,7 +309,13 @@ local DEEP_SETTLE = 2 -- seconds after the first REPLICATE_ITEM_LIST_UPDATE befo
 
 local function DeepRead()
 	local d = deep
+	if not d then return end -- (0.4.1) Pause or Stop during the 2 s settle: nothing to read (it indexed nil before)
 	local total = C_AuctionHouse.GetNumReplicateItems() or 0
+	if total == 0 then -- (0.4.1) nothing came (the house closed during the settle, say): saving this would mark every seller gone
+		deep = nil
+		CC.Print("deep scan: the game handed over no auctions. Nothing saved; try again.")
+		return
+	end
 	local list = NewList(d.itemKey, d.isCommodity)
 	list.source = "deep"
 	local i = 0

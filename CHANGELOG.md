@@ -1,8 +1,29 @@
 # Changelog
 
-## 0.4.0
+## 0.4.1
 
 Build: newest on main (https://github.com/usshadowop/AH_cold_call/archive/refs/heads/main.zip)
+
+Three fixes from the efficiency and sanity pass over every addon (22 Dec 2026). Nothing a feature does changes;
+saved settings unchanged.
+
+- **A deep scan that gets no auctions saves nothing.** When the game handed over 0 auctions (the house closed during
+  the 2 s settle, say), the scan still saved an empty list as complete, and every seller of that item from earlier
+  scans was marked gone. Now it says so and keeps the old list. Closing the auction house also stops a deep scan.
+- **No Lua error from Pause or Stop during a deep scan's 2 s settle.** The read that followed indexed a scan that
+  was gone.
+- **A page is not asked for twice.** Any item's result event, Item Sniper's scan answers included (one every
+  0.65 s), ended the wait for a page, so the next tick asked for the same page again while it was on its way: up to
+  4 extra requests a second from the budget shared with Item Sniper's purchases. Only this item's own events end
+  the wait now.
+
+Not tested in game. Also found, not changed ([unverified] on Forever): the deep scan reads `GetReplicateItemInfo`
+from 1 to the count; the general API counts from 0, which would skip the first auction and read nothing at the
+last index. Check one deep scan against a known seller count before changing it.
+
+## 0.4.0
+
+Build: https://github.com/usshadowop/AH_cold_call/archive/eb0d94442be474474697b48f3134c1012ac1d5f7.zip
 
 A Pause switch, so you can turn the addon off and on without the AddOns list or a /reload.
 
