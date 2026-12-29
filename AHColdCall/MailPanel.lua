@@ -533,6 +533,26 @@ function CC.ToggleMailPanel(show)
 	end
 end
 
+-- The button on the mail window -----------------------------------------------------------------------------------
+
+-- Right of the Inbox and Send Mail tabs, below the window's bottom edge, so it is there on both tabs and covers
+-- nothing of the game's. A second click closes what it opened (S30); while paused that is the settings.
+local opener
+local function BuildOpener()
+	if opener or not MailFrame then return end
+	opener = CreateFrame("Button", "AHColdCallMailButton", MailFrame, "UIPanelButtonTemplate")
+	opener:SetSize(120, 22)
+	opener:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", -4, -2)
+	opener:SetText("Open Cold Call")
+	Tooltip(opener, "AH Cold Call", "Opens the cold call list beside the mailbox. Click again to close it.")
+	opener:SetScript("OnClick", function()
+		if CC.paused then CC.ToggleSettings() else CC.ToggleMailPanel() end
+	end)
+end
+-- The mail window is there at login or, should the client load it on demand, once its own addon has loaded.
+CC.On("PLAYER_LOGIN", BuildOpener)
+CC.On("ADDON_LOADED", function(name) if name == "Blizzard_MailFrame" then BuildOpener() end end)
+
 CC.OnListsChanged = function(newKey)
 	if newKey then current = 1; offset = 0 end
 	Refresh()

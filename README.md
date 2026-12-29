@@ -20,7 +20,8 @@ Copy the `AHColdCall` folder into `World of Warcraft\_forever_\Interface\AddOns\
    the **Back** button).
 2. Press **Cold call list** beside **Back**. Chat says how many listings and sellers were saved. If the server sent
    the rows in pages, the addon asks for the rest first (one request a page, at most 20).
-3. Open a mailbox. The Cold call list panel opens beside it:
+3. Open a mailbox. The Cold call list panel opens beside it (the **Open Cold Call** button at the bottom right of the
+   mail window closes and reopens it):
    - `<` `>` pick which saved list (newest first, up to 30 kept); **Remove** deletes one.
    - **% off listing** or **Fixed price each** sets the offer. A fixed price takes `20`, `20.5`, `20g 50s` or `75s`.
    - **Listed** is the mail text for sellers still listed; **Gone** is the one for sellers whose listing has

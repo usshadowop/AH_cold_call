@@ -88,3 +88,28 @@ check(panel.listName:GetText():find("2 of " .. n) ~= nil, "second list shown: " 
 panel.remove:Click()
 eq(#db.order, n - 1, "list removed")
 W.closeMailbox()
+
+-- (0.5.0) the Open Cold Call button on the mail window
+local opener = W.findButton(MailFrame, "Open Cold Call")
+check(opener ~= nil, "the mail window has an Open Cold Call button")
+local savedOrder = db.order
+db.order = {}
+W.openMailbox()
+check(not panel:IsShown(), "with no list the panel does not open by itself")
+opener:Click()
+check(panel:IsShown(), "the button opens it")
+opener:Click()
+check(not panel:IsShown(), "a second click closes it")
+W.closeMailbox()
+db.order = savedOrder
+W.openMailbox()
+check(panel:IsShown(), "with a list it still opens by itself")
+opener:Click()
+check(not panel:IsShown(), "and the button closes it")
+CC.SetPaused(true, true)
+opener:Click()
+check(not panel:IsShown() and AHColdCallSettingsFrame:IsShown(), "paused, the button opens the settings, not the panel")
+opener:Click()
+check(not AHColdCallSettingsFrame:IsShown(), "and a second click closes them")
+CC.SetPaused(false, true)
+W.closeMailbox()

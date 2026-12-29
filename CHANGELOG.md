@@ -1,8 +1,20 @@
 # Changelog
 
-## 0.4.1
+## 0.5.0
 
 Build: newest on main (https://github.com/usshadowop/AH_cold_call/archive/refs/heads/main.zip)
+
+- **Open Cold Call button on the mailbox.** At the bottom right of the mail window, beside the Inbox and Send Mail
+  tabs, on both of them. A click opens the cold call list, also when no list is saved yet; a second click closes it.
+  While the addon is paused it opens the settings instead, where Pause is.
+
+The list still opens by itself at a mailbox when you have a saved list. Saved settings unchanged. Not tested in game:
+check that the button sits clear of the tabs. It belongs to the game's own mail window, so it does not show while
+another addon's mail window replaces that one.
+
+## 0.4.1
+
+Build: https://github.com/usshadowop/AH_cold_call/archive/babbb8ad210c028d542e9df825d668e9604a1144.zip
 
 Three fixes from the efficiency and sanity pass over every addon (22 Dec 2026). Nothing a feature does changes;
 saved settings unchanged.

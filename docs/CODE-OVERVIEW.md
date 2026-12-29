@@ -7,7 +7,7 @@
 | `AHColdCall/Options.lua` | The settings, built once from `CC.OPTIONS` for both the addon's settings window (`AHColdCallSettingsFrame`, the cog on the panel, `/coldcall settings`) and the canvas page under Options > AddOns. Every option has a "?" tooltip. |
 | `AHColdCall/Scan.lua` | The **Cold call list** button on `AuctionHouseFrame.ItemBuyFrame` and `.CommoditiesBuyFrame`, reading their rows into a list (asking for more pages through the throttle gate), and the `/coldcall deep` whole-house scan. |
 | `AHColdCall/Tracker.lua` | The record of offers sent (`outreach`): `CC.RecordSent`, status from later lists (`CheckListAgainstOutreach`, called by `SaveList`), the inbox (`ScanInbox` on `MAIL_SHOW` / `MAIL_INBOX_UPDATE`) and whispers. |
-| `AHColdCall/MailPanel.lua` | The panel beside the mailbox: list picker, offer settings, message, seller rows with **Mail**, and marking a seller once `SendMail` to them is followed by `MAIL_SEND_SUCCESS`. |
+| `AHColdCall/MailPanel.lua` | The **Open Cold Call** button on `MailFrame` (`AHColdCallMailButton`) and the panel beside the mailbox: list picker, offer settings, message, seller rows with **Mail**, and marking a seller once `SendMail` to them is followed by `MAIL_SEND_SUCCESS`. |
 | `tests/` | `python3 tests/run.py`: a small fake client (`wow_stub.lua`) and the checks. `pause_tests.lua` fails when a handler, hook or binding lacks the `CC.paused` guard or a `pause-exempt` comment. |
 
 ## Saved data (`AHColdCallDB`)
@@ -28,7 +28,7 @@
 
 1. Click **Cold call list** -> `CC.StartScan` reads the open page's rows; if the server holds more pages it asks
    for them every 0.25 s tick while the gate is open, then `Finish` saves the list.
-2. `MAIL_SHOW` opens the panel when there is a list. **Mail** -> `CC.ComposeMail` switches to the Send Mail tab and
+2. `MAIL_SHOW` opens the panel when there is a list; the **Open Cold Call** button opens and closes it at any time. **Mail** -> `CC.ComposeMail` switches to the Send Mail tab and
    fills the three boxes. A hook on `SendMail` notes the recipient; `MAIL_SEND_SUCCESS` records the offer (`CC.RecordSent`).
 3. `SaveList` first carries over the old list's sellers missing from the new one (`CarryOver`): marked `gone` when
    the new list is complete, as they were otherwise. `CC.Sellers` lists gone sellers last; `BuildMail` uses
