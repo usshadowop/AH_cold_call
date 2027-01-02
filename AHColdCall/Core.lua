@@ -1,5 +1,5 @@
 -- AH Cold Call: core. Saved data, money text, the offer price, the message, the slash command.
-local ADDON_NAME = ...
+local ADDON_NAME, ns = ...
 local CC = {}
 _G.AHColdCall = CC
 
@@ -242,6 +242,9 @@ CC.On("ADDON_LOADED", function(name)
 		if db[k] == nil then db[k] = type(v) == "table" and {} or v end
 	end
 	db.settingsVersion = db.settingsVersion or 1
+	db.columns = db.columns or {}
+	function ns.Columns.store() return db.columns end
+	ns.Columns.Load()
 end)
 
 -- Slash command ---------------------------------------------------------------------------------------------------
@@ -258,8 +261,10 @@ SlashCmdList.AHCOLDCALL = function(msg)
 		CC.ToggleSettings()
 	elseif word == "version" then
 		CC.Print("version " .. CC.version)
+	elseif word == "columns" then
+		Columns.Slash(rest, CC.Print)
 	elseif word == "help" or (not CC.paused and msg ~= "" and msg ~= "show" and msg ~= "hide" and msg ~= "deep" and msg ~= "reset contacted") then
-		CC.Print("/coldcall show | hide | deep | reset contacted | settings | pause [on|off] | version")
+		CC.Print("/coldcall show | hide | deep | reset contacted | settings | columns [reset] | pause [on|off] | version")
 		CC.Print("Make a list with the Cold call list button on an auction house item page, then open a mailbox.")
 	elseif CC.paused then
 		CC.Print("paused. /coldcall pause off (or untick Pause in the settings) resumes it.")

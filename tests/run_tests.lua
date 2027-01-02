@@ -27,5 +27,9 @@ end
 for _, f in ipairs({ "core_tests.lua", "scan_tests.lua", "mail_tests.lua", "tracker_tests.lua", "pause_tests.lua" }) do
 	dofile(ROOT .. "/tests/" .. f)
 end
+AHColdCall.ToggleMailPanel(true)
+for i = 1, 14 do table.insert(AHColdCallDB.outreach, { seller = "S" .. i, itemID = 1, itemName = "Cloth", offer = 5, listed = 6, quantity = 1, sentAt = time() }) end
+assert(loadfile(ROOT .. "/tests/columns_tests.lua"))({ W = W, check = check, columns = ns.Columns,
+	view = function(t, view) if t.view ~= view then t.win.sentButton:Click() end end })
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

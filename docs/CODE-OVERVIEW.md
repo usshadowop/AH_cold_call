@@ -4,6 +4,7 @@
 |---|---|
 | `AHColdCall/Core.lua` | The `AHColdCall` global, saved data and defaults, events (`CC.On`), money text and parsing, the offer price, the mail text, seller grouping, the slash command. |
 | `AHColdCall/Pause.lua` | The off switch (`CC.paused`, `CC.SetPaused`, `CC.PAUSE_OK`, `/coldcall pause`): the event dispatcher in Core, the scan button, the deep scan's ticks, the `SendMail` hook and the panel read it first. Pausing calls `CC.Stop` and hides the panel; resuming shows it again. |
+| `AHColdCall/Columns.lua` | Show and hide the columns of the list (S34, 0.6.0); choices in `AHColdCallDB.columns`. A copy of `templates/Columns.lua` in `wow_addon_notes`: change it there, then copy. `tests/columns_tests.lua` hides and shows every one. |
 | `AHColdCall/Options.lua` | The settings, built once from `CC.OPTIONS` for both the addon's settings window (`AHColdCallSettingsFrame`, the cog on the panel, `/coldcall settings`) and the canvas page under Options > AddOns. Every option has a "?" tooltip. |
 | `AHColdCall/Scan.lua` | The **Cold call list** button on `AuctionHouseFrame.ItemBuyFrame` and `.CommoditiesBuyFrame`, reading their rows into a list (asking for more pages through the throttle gate), and the `/coldcall deep` whole-house scan. |
 | `AHColdCall/Tracker.lua` | The record of offers sent (`outreach`): `CC.RecordSent`, status from later lists (`CheckListAgainstOutreach`, called by `SaveList`), the inbox (`ScanInbox` on `MAIL_SHOW` / `MAIL_INBOX_UPDATE`) and whispers. |

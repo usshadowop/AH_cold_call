@@ -1,8 +1,20 @@
 # Changelog
 
-## 0.5.0
+## 0.6.0
 
 Build: newest on main (https://github.com/usshadowop/AH_cold_call/archive/refs/heads/main.zip)
+
+- **Show and hide the columns of the list** (you asked, 1 January; the standard is S34). Click the three small yellow bars
+  left of the headings, or right-click a heading: a menu opens with a tick per column, and "Show all columns". The room of
+  a hidden column goes to the seller's name, which always shows. The sellers list and Offers sent each keep their own
+  choice. `/coldcall columns` says what is hidden, `/coldcall columns reset` shows everything.
+- Under Offers sent, a long item name now ends where the offer begins; it was drawn over it before.
+
+Nothing is hidden to start with. Saved settings: one new table (`columns`). Tested in the fake client, not in the game.
+
+## 0.5.0
+
+Build: b3e02f9, https://github.com/usshadowop/AH_cold_call/archive/b3e02f93abaf3741416439cee57c0e6252f33659.zip
 
 - **Open Cold Call button on the mailbox.** At the bottom right of the mail window, beside the Inbox and Send Mail
   tabs, on both of them. A click opens the cold call list, also when no list is saved yet; a second click closes it.

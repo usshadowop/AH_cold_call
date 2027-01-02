@@ -30,8 +30,32 @@ function Frame:IsEnabled() return self.enabled end
 function Frame:SetChecked(v) self.checked = v and true or false end
 function Frame:GetChecked() return self.checked end
 function Frame:HasFocus() return false end
-function Frame:CreateFontString() return W.NewFrame("FontString") end
-function Frame:CreateTexture() return W.NewFrame("Texture") end
+function Frame:CreateFontString() return W.NewFrame("FontString", nil, self) end
+function Frame:CreateTexture() return W.NewFrame("Texture", nil, self) end
+function Frame:HookScript(name, fn)
+	local old = self.scripts[name]
+	self.scripts[name] = old and function(...) old(...); fn(...) end or fn
+end
+-- Geometry, as the game keeps it: anchors (GetPoint answers with the parent named; a second SetPoint for the same
+-- point replaces the first), sizes, and a parent that can change.
+function Frame:GetObjectType() return self.kind end
+function Frame:GetParent() return self.parent end
+function Frame:SetParent(p) self.parent = p end
+function Frame:SetSize(w, h) self.w, self.h = w, h end
+function Frame:SetWidth(w) self.w = w end
+function Frame:GetWidth() return rawget(self, "w") or 0 end
+function Frame:ClearAllPoints() self.points = {} end
+function Frame:SetPoint(point, rel, relPoint, x, y)
+	if rel == nil or type(rel) == "number" then rel, relPoint, x, y = self.parent, point, rel, relPoint
+	elseif type(relPoint) == "number" then relPoint, x, y = point, relPoint, x end
+	local n, pts = { point, rel, relPoint or point, x or 0, y or 0 }, rawget(self, "points") or {}
+	self.points = pts
+	for i, q in ipairs(pts) do if q[1] == point then pts[i] = n return end end
+	pts[#pts + 1] = n
+end
+function Frame:SetAllPoints(rel) rel = rel or self.parent; self.points = { { "TOPLEFT", rel, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", rel, "BOTTOMRIGHT", 0, 0 } } end
+function Frame:GetNumPoints() return #(rawget(self, "points") or {}) end
+function Frame:GetPoint(i) local q = (rawget(self, "points") or {})[i or 1]; if q then return unpack(q, 1, 5) end end
 function Frame:Click(button)
 	if self.enabled == false then return end
 	if self.scripts.OnClick then self.scripts.OnClick(self, button or "LeftButton") end
@@ -94,6 +118,7 @@ function W.run(seconds)
 end
 
 -- Misc API ---------------------------------------------------------------------------------------------------------
+function InCombatLockdown() return false end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 function hooksecurefunc(a, b, c)
 	local tbl, name, fn = _G, a, b

@@ -6,6 +6,8 @@ local CC = AHColdCall
 local ROWS = 14
 local ROW_H = 20
 local WIDTH = 460
+local SENT_ITEM_W = 122 -- the item name under Sent: up to the offer
+local Columns = select(2, ...).Columns
 
 local panel
 local current = 1     -- index into db.order
@@ -279,6 +281,14 @@ local function Build()
 		h:SetWidth(c[3]); h:SetJustifyH("LEFT")
 		panel.headers[k] = h
 	end
+	-- (0.6.0, S34) show and hide columns; Offers sent is a view of its own, with its own headings
+	panel.columns = Columns.New({ id = "sellers", name = "Cold call list", win = panel, x = 3, y = y - 1, view = "sellers", viewCols = {
+		sellers = { { key = 1, label = "Seller", x = 16, w = 130 }, { key = 2, label = "Qty", x = 150, w = 40 }, { key = 3, label = "Listed each", x = 192, w = 80 },
+			{ key = 4, label = "Offer each", x = 276, w = 80 }, { key = 5, label = "Left", x = 360, w = 40 } },
+		sent = { { key = 1, label = "Seller", x = 16, w = 130 }, { key = 2, label = "Item", x = 150, w = SENT_ITEM_W }, { key = 4, label = "Offer each", x = 276, w = 80 },
+			{ key = 5, label = "Status", x = 360, w = 70 } },
+	} })
+	panel.columns:Head(panel.headers)
 
 	-- Rows
 	panel.rows = {}
@@ -369,6 +379,7 @@ local function Build()
 				Refresh()
 			end
 		end)
+		panel.columns:Row(fields)
 		panel.rows[i] = r
 	end
 	panel:EnableMouseWheel(true)
@@ -400,7 +411,9 @@ end
 RefreshSent = function(outreach)
 	panel.prev:Disable(); panel.next:Disable(); panel.remove:Disable()
 	panel.listName:SetText("Offers sent")
+	panel.columns:SetView("sent")
 	panel.headers[2]:SetText("Item"); panel.headers[3]:SetText(""); panel.headers[5]:SetText("Status")
+	panel.headers[2]:SetWidth(SENT_ITEM_W); panel.headers[5]:SetWidth(70)
 	local total = #outreach
 	local maxOffset = math.max(0, total - ROWS)
 	if offset > maxOffset then offset = maxOffset end
@@ -417,7 +430,7 @@ RefreshSent = function(outreach)
 		r.entry = nil
 		r.sent, r.sentIndex = e, e and idx or nil
 		if e then
-			r.fields[2]:SetWidth(160); r.fields[5]:SetWidth(70)
+			r.fields[2]:SetWidth(SENT_ITEM_W); r.fields[5]:SetWidth(70)
 			r.fields[1]:SetText(e.seller)
 			r.fields[2]:SetText(e.itemName or "?")
 			r.fields[3]:SetText("")
@@ -457,7 +470,9 @@ Refresh = function()
 	local outreach = db.outreach or {}
 	panel.sentButton:SetText(mode == "sent" and "Sellers" or ("Sent (" .. #outreach .. ")"))
 	if mode == "sent" then return RefreshSent(outreach) end
+	panel.columns:SetView("sellers")
 	panel.headers[2]:SetText("Qty"); panel.headers[3]:SetText("Listed each"); panel.headers[5]:SetText("Left")
+	panel.headers[2]:SetWidth(panel.cols[2][3]); panel.headers[5]:SetWidth(panel.cols[5][3])
 	for _, r in ipairs(panel.rows) do
 		r.fields[2]:SetWidth(panel.cols[2][3]); r.fields[5]:SetWidth(panel.cols[5][3]); r.button:SetSize(52, 18)
 		r.sent, r.sentIndex = nil, nil

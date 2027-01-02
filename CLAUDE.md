@@ -9,7 +9,7 @@ If that file is not in the chat, read that section first. This file holds only w
 Names for those rules: `<Addon>` is `AHColdCall` (`AHColdCall/AHColdCall.toc`), `<repo>` is `AH_cold_call`, the slash command is
 `/coldcall`, the Drive folder is `G:\My Drive\Wow Add Ons\AHColdCall`.
 
-**Notes read up to: S15 (2026-12-17).** S13 (Pause) is built here (0.4.0). S14 (layouts) does not apply: one window.
+**Notes read up to: S15 (2026-12-17).** S34 (show and hide columns, 2027-01-01) is built too (0.6.0); S16 to S33 have not been gone through here. S13 (Pause) is built here (0.4.0). S14 (layouts) does not apply: one window.
 
 ## Particular to this repository
 
